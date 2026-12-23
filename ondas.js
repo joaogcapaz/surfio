@@ -22,7 +22,7 @@ const Onda = (() => {
     return [s.H * st * st * (1 - s.b) + s.R * c[0] * s.b, s.wf * t * (1 - s.b) + s.R * c[1] * s.b];
   }
   const GLSL = `
-  uniform float uX,uDir,uCurl,uZw,uH,uT,uG,uTime,uFoamAge;
+  uniform vec2 uSo; uniform float uLb,uFz; uniform float uX,uDir,uCurl,uZw,uH,uT,uG,uTime,uFoamAge;
   float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
   struct Sh{float k,b,H,R,pm,wf;};
   Sh shape(float d){Sh s; s.k=(1.-ss(uT*.32,uT+3.,d))*uG*(.10+.90*ss(1.8,5.5,uT)); s.b=(1.-ss(uT+7.,uT+30.,d))*ss(.35,1.,uG);
@@ -31,10 +31,10 @@ const Onda = (() => {
   vec2 faceP(Sh s,float t){vec2 c=cv(t*s.pm).xy;float q=sin(1.5707963*t);
     return vec2(s.H*q*q*(1.-s.b)+s.R*c.x*s.b, s.wf*t*(1.-s.b)+s.R*c.y*s.b);}
   // o sol vem do lado da terra: ilumina a parede; as costas da onda e o fundo do tubo ficam na sombra
-  float sunVis(vec3 P){float d=uDir*(P.x-uCurl); Sh s=shape(d); float zc=uZw+mix(s.wf,s.R*.7,s.b),dz=max(0.,P.z-zc),h=shape(d+uDir*dz*1.88).H;
-    float v=mix(1.,ss(-.5,.4,P.y+dz*.453-h*.93),ss(.0,1.2,P.z-zc)*ss(60.,20.,P.z-uZw));
+  float sunVis(vec3 P){float d=uDir*(P.x-uCurl); Sh s=shape(d); float zc=uZw+mix(s.wf,s.R*.7,s.b),dz=max(0.,P.z-zc),h=shape(d+uDir*dz*uSo.y).H;
+    float v=mix(1.,ss(-.5,.4,P.y+dz*uSo.x-h*.93),ss(.0,1.2,P.z-zc)*ss(60.,20.,P.z-uZw));
     float z=P.z-uZw,r=length(vec2(P.y-s.R,z))/s.R,in1=ss(-1.05,-.85,z/s.R)*ss(1.3,1.05,z/s.R)*(P.y<s.R*.55?1.:ss(1.07,1.01,r));
-    float d2=d+uDir*(z+s.R)*1.88; return v*(1.-.80*in1*uG*ss(.45,.95,shape(d2).k)*ss(-8.,-2.,d2));}
+    float d2=d+uDir*(z+s.R)*uSo.y; return v*(1.-.80*in1*uG*ss(.45,.95,shape(d2).k)*ss(-8.,-2.,d2));}
   `;
   return { ss, cv, shape, face, GLSL, PM };
 })();

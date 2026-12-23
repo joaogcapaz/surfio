@@ -1,7 +1,7 @@
 {
  "name": "SURFIO",
  "short_name": "SURFIO",
- "description": "Surf em 3D na Barra da Tijuca",
+ "description": "Surf em 3D na Barra, em Saladita, em Pipeline e em Teahupo'o",
  "lang": "pt-BR",
  "start_url": "./",
  "scope": "./",

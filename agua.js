@@ -12,11 +12,11 @@ function criaAgua(U) {
     float d=uDir*(X-uCurl); Sh s=shape(d); float y,z; foam=0.;
     float jag=(textureLod(tFoam,vec2(X*.031,uTime*.05),5.).b-.5); s.pm+=jag*.9*s.k*s.b;
     float br=1.-ss(-7.,-1.5,d); br*=uG; // trecho ja quebrado
-    if(seg<.5){ z=-(uZw+10.)*pow(t,2.2); y=0.; arc=z; }
+    if(seg<.5){ z=-(uZw+uFz)*pow(t,2.2); y=0.; arc=z; }
     else if(seg<1.5){ vec2 q=faceP(s,t); y=q.x; z=q.y; arc=t*mix(1.12*s.wf,s.R*s.pm,s.b); }
     else if(seg<2.5){ // labio: espessura e topo do tubo
-      float pe=min(s.pm,2.5-.9*(1.-s.k)); float p=mix(s.pm,pe,t),r=s.R+(.03+.55*s.k*sqrt(t)); vec4 q=cv(p); vec2 a=q.xy*s.R+q.zw*(r-s.R)*mix(1.,.45,ss(2.6,4.2,p)); vec2 c=faceP(s,1.); a=c+(a-cv(s.pm).xy*s.R)*s.b; y=a.x; z=a.y; arc=s.R*s.pm+t*(s.pm-pe)*r+t*.3; foam=(1.-t*.75)*s.b*.8; float cr=textureLod(tFoam,vec2(X*.19,uTime*.11),2.).g-.42,c2=textureLod(tFoam,vec2(X*.57+.3,uTime*.23),1.).g-.42; y+=sin(3.1416*min(1.,t*1.15))*(cr*.42+c2*.22)*s.b*(1.-ss(uT+3.,uT+16.,d))*uG*min(1.,uH/3.); }
-    else { float pe=min(s.pm,2.5-.9*(1.-s.k)),r=s.R+.03+.55*s.k; vec4 q0=cv(pe); vec2 a=faceP(s,1.)+(q0.xy*s.R+q0.zw*(r-s.R)-cv(s.pm).xy*s.R)*s.b; float w=12000.*pow(t,4.6); float Lb=mix(5.4,3.3,s.b)*s.H*.72; z=a.y+w; y=a.x*exp(-w*w/(Lb*Lb)); arc=s.R*1.7+w; 
+      float pe=min(s.pm,2.5-.9*(1.-s.k)); float p=mix(s.pm,pe,t),r=s.R+(.03+.55*uLb*s.k*sqrt(t)); vec4 q=cv(p); vec2 a=q.xy*s.R+q.zw*(r-s.R)*mix(1.,.45,ss(2.6,4.2,p)); vec2 c=faceP(s,1.); a=c+(a-cv(s.pm).xy*s.R)*s.b; y=a.x; z=a.y; arc=s.R*s.pm+t*(s.pm-pe)*r+t*.3; foam=(1.-t*.75)*s.b*.8; float cr=textureLod(tFoam,vec2(X*.19,uTime*.11),2.).g-.42,c2=textureLod(tFoam,vec2(X*.57+.3,uTime*.23),1.).g-.42; y+=sin(3.1416*min(1.,t*1.15))*(cr*.42+c2*.22)*s.b*(1.-ss(uT+3.,uT+16.,d))*uG*min(1.,uH/3.); }
+    else { float pe=min(s.pm,2.5-.9*(1.-s.k)),r=s.R+.03+.55*uLb*s.k; vec4 q0=cv(pe); vec2 a=faceP(s,1.)+(q0.xy*s.R+q0.zw*(r-s.R)-cv(s.pm).xy*s.R)*s.b; float w=12000.*pow(t,4.6); float Lb=mix(5.4,3.3,s.b)*s.H*.72; z=a.y+w; y=a.x*exp(-w*w/(Lb*Lb)); arc=s.R*1.7+w; 
       for(int i=1;i<4;i++){float c=float(i)*62.+6.*sin(X*.02+float(i)*2.),q=(w-c)/(8.5); y+=1.15*uH/2.8*exp(-q*q)*(.7+.3*sin(X*.031+float(i)*1.9));}
       foam=(1.-ss(0.,1.6,w))*s.b*.55; }
     if(br>0.&&seg>.5){ // espuma: monte turbulento
@@ -43,7 +43,7 @@ function criaAgua(U) {
   in float vV;
 #define sunVis(p) vV
 #endif
-  uniform vec3 cameraPosition; uniform sampler2D tWater,tFoam; uniform float uCut; uniform mat4 uSM; uniform sampler2D tSh;
+  uniform vec3 cameraPosition; uniform sampler2D tWater,tFoam; uniform float uCut,uRas,uPr; uniform mat4 uSM; uniform sampler2D tSh;
   vec2 wn(vec2 uv,float l){return textureLod(tWater,uv,l).rg*2.-1.;}
   vec2 wg(vec2 uv){return texture(tWater,uv).rg*2.-1.;}
   vec2 wr(vec2 uv){vec3 q=texture(tWater,uv).rgb;return (q.rg*2.-1.)*clamp((.5-q.b)*11.,-1.,1.)*1.5;} // dobra a altura no meio: crista fina e viva em vez de calombo
@@ -67,14 +67,15 @@ function criaAgua(U) {
     vec3 R=reflect(-V,N); float below=ss(.34,-.50,R.y); R.y=sqrt(R.y*R.y+.014*fw)+.004; float rough=.085+.10*ss(20.,500.,L);
     vec3 refl=sky(normalize(R),4.6); 
     // reflexo da propria onda na base e do mar na parede
-    float occ=(seg<.5?ss(8.,0.,uZw-vP.z):face*(1.-ss(.0,.34,t)))*b*ss(-.05,.6,R.z)*ss(.75,.2,R.y)*.8; vec3 body0=vec3(.012,.075,.070);
+    float occ=(seg<.5?ss(8.,0.,uZw-vP.z):face*(1.-ss(.0,.34,t)))*b*ss(-.05,.6,R.z)*ss(.75,.2,R.y)*.8; vec3 body0=vec3(.012,.075,.070)*uCor;
     refl=mix(refl,body0*1.1+vec3(.022,.060,.046)*(.35+.65*vis),max(occ,below*.8));
     // corpo d'agua: espalhamento + luz atravessando a crista
-    vec3 E=amb(vec3(0.,1.,0.))*1.6+ESUN*vis*.16; float rel=dot(N-Ng,normalize(SUN+vec3(0.,.6,0.)))*(1.-.65*ss(14.,60.,L)); vec3 body=vec3(.0082,.0430,.0600)*E*mix(1.,1.35,fw)*(1.+fw*clamp(rel*2.1*(1.-.7*kf),-.45,1.1));
+    vec3 E=amb(vec3(0.,1.,0.))*1.6+ESUN*vis*.16; float rel=dot(N-Ng,normalize(SUN+vec3(0.,.6,0.)))*(1.-.65*ss(14.,60.,L)); vec3 body=vec3(.0082,.0430,.0600)*uCor*E*mix(1.,1.35,fw)*(1.+fw*clamp(rel*2.1*(1.-.7*kf),-.45,1.1));
     float thick=max(.04,(H-vP.y)*1.55+.10); float hump=seg==0.?0.:1.; if(k>.25)thick=mix(thick,.32+.5*ss(1.9,.6,t*(1.6+k*3.)),ss(.25,.7,k));
-    float nsun=max(dot(normalize(mix(Ng,N,.6)),SUN),0.); body+=ESUN*vis*nsun*vec3(.0050,.0240,.0410)*(.70+.6*s1)*(1.+fw*clamp(rel*2.1*(1.-.7*kf),-.45,1.1))*mix(.55,1.25,ss(.05,.9,vP.y/H)*face);
-    float fwd=pow(max(dot(-V,SUN),0.),3.); vec3 tr=exp(-thick*mix(vec3(1.15,.46,.50),vec3(1.35,.46,.56),kf)); body+=ESUN*tr*mix(vec3(.074,.116,.150),vec3(.066,.124,.146),kf)*(.30+1.05*fwd)*(face+.4*step(1.5,seg)*step(seg,2.5))*ss(.12,.75,vP.y/H)*(.62+.50*s1+.22*s2)*(1.+fw*clamp(rel*1.7*(1.-.7*kf),-.45,1.1));
+    float nsun=max(dot(normalize(mix(Ng,N,.6)),SUN),0.); body+=ESUN*vis*nsun*vec3(.0050,.0240,.0410)*uCor*(.70+.6*s1)*(1.+fw*clamp(rel*2.1*(1.-.7*kf),-.45,1.1))*mix(.55,1.25,ss(.05,.9,vP.y/H)*face);
+    float fwd=pow(max(dot(-V,SUN),0.),3.); vec3 tr=exp(-thick*uAb*mix(vec3(1.15,.46,.50),vec3(1.35,.46,.56),kf)); body+=ESUN*tr*mix(vec3(.074,.116,.150),vec3(.066,.124,.146),kf)*(.30+1.05*fwd)*(face+.4*step(1.5,seg)*step(seg,2.5))*ss(.12,.75,vP.y/H)*(.62+.50*s1+.22*s2)*(1.+fw*clamp(rel*1.7*(1.-.7*kf),-.45,1.1));
     body+=vec3(.012,.040,.038)*ss(.35,.8,s2)*.15*fw*b*(vis*1.6+.5);
+    if(uRas>0.&&seg<1.5){float rz=vn(vP.xz*.035)*.6+vn(vP.xz*.13+7.)*.4,ra=uRas*(1.-face*ss(.0,.5,t))*ss(470.,300.,vP.z)*(.25+1.1*ss(.30,.72,rz)); body+=ra*(E*vec3(.006,.052,.058)+ESUN*vis*vec3(.0008,.0095,.0125));} // recife raso aparece por baixo
     vec3 col=mix(body,refl,F);
     vec3 Hh=normalize(V+SUN); float sp=ggx(N,Hh,rough)*(.02+.98*pow(1.-max(dot(V,Hh),0.),5.))/max(4.*max(nv,.08)*max(dot(N,V),.12),.05)*max(dot(N,SUN),0.); float gl=vn(m*vec2(2.2,5.5)+uTime*vec2(.7,-1.1))*vn(m*vec2(4.7,9.)-uTime*vec2(1.3,.6)); sp*=mix(1.,.10+3.4*ss(.26,.52,gl),(1.-face)*ss(.0,6.,L)); col+=ESUN*min(sp,mix(6.,34.,face))*vis;
     // ---- espuma
@@ -85,13 +86,13 @@ function criaAgua(U) {
     float db=d+4.5*ss(6.,11.,uT); c+=face*(1.-ss(-1.,4.5,db))*uG*mix(1.,ss(.10,.75,vI.x),br);                                     // bola de espuma
     if(seg<.5){float q=uZw-vP.z; c+=uG*(1.-ss(-2.,3.+uT*.5*(1.-.6*ss(6.,11.,uT)),db))*(1.-ss(1.5+3.*lo2,4.5+5.*lo2,q*mix(1.,2.6,ss(-2.,-8.,d))))*1.1; c+=uG*(1.-ss(-6.,9.,d))*(1.-ss(4.,15.,q))*.42;
       c+=.30*ss(.50,.72,lo)*(1.-ss(50.,190.,L)*.6);
-      if(vP.z<62.){float z=vP.z,rl=z*.9+5.*vn(vec2(vP.x*.035,uTime*.05))-3.; float bnd=0.; for(int i=0;i<3;i++){float ph=fract(uTime*.045+float(i)*.333+.13*vn(vec2(vP.x*.012,float(i)))),zz=mix(46.,1.,ph); bnd=max(bnd,ss(5.5,0.,abs(rl-zz)*(rl>zz?.55:1.6))*ss(0.,.25,ph));} c+=bnd*.95+ss(12.,0.,rl)*.35;}
+      if(uPr>0.&&vP.z<62.){float z=vP.z,rl=z*.9+5.*vn(vec2(vP.x*.035,uTime*.05))-3.; float bnd=0.; for(int i=0;i<3;i++){float ph=fract(uTime*.045+float(i)*.333+.13*vn(vec2(vP.x*.012,float(i)))),zz=mix(46.,1.,ph); bnd=max(bnd,ss(5.5,0.,abs(rl-zz)*(rl>zz?.55:1.6))*ss(0.,.25,ph));} c+=bnd*.95+ss(12.,0.,rl)*.35;}
       c*=mix(1.,ss(.1,3.2+2.*lo2,uZw-vP.z),k*b*ss(-5.,-2.,d)); } // dentro do tubo a parede nao tem espuma no pe: sem esta passagem ficava um corte reto no chao
     if(seg>2.5){float w=vP.z-uZw; c+=uG*(1.-ss(-9.,2.,d))*(1.-ss(8.,60.,w))*.62; c+=.20*ss(.52,.75,lo)*(1.-ss(60.,220.,L));}
     c=clamp(c,0.,1.5);
     float f3=texture(tFoam,vec2(m.x*.9,m.y)*1.15+.7).g; float tex=f1.r*.60+f2.r*.40+f1.g*.24+(f3-.40)*.34*ss(30.,6.,L); float cov=ss(1.02-c,1.30-c*.86,tex+.30*c); cov=max(cov,ss(.72,1.05,c)*ss(.12,.52,f2.g+.35*(c-.7)));
     if(cov>.004){vec3 Nf=normalize(Ng+(Tx*(f2.g-.5)+Tz*(f1.g-.5))*.9+(Tx*(f1.b-.5)-Tz*(f2.b-.5))*1.3*max(br,.25)); float dl=max(0.,dot(Nf,SUN)*.72+.28); float back=pow(max(dot(-V,SUN),0.),4.)*.55;
-    float ao=mix(.40,1.08,ss(.15,.75,f2.g*.6+f1.b*.4))*mix(1.,.45+.55*ss(.05,.8,vP.y/H),br); vec3 fc=vec3(.80,.97,1.24)/PI*(ESUN*vis*(dl+back)+amb(Nf)*2.6)*ao; fc=mix(fc,fc*vec3(.70,.92,.93),(1.-ss(.3,.9,cov))*.6);
+    float ao=mix(.40,1.08,ss(.15,.75,f2.g*.6+f1.b*.4))*mix(1.,.45+.55*ss(.05,.8,vP.y/H),br); vec3 fc=uBr/PI*(ESUN*vis*(dl+back)+amb(Nf)*2.6)*ao; fc=mix(fc,fc*vec3(.70,.92,.93),(1.-ss(.3,.9,cov))*.6);
     float thin=clamp(cov,0.,1.)*mix(.72,.97,ss(.5,1.1,c)); col=mix(col,fc,thin);}
     // sombra do surfista
     vec4 q=uSM*vec4(vP,1.); vec3 sc=q.xyz*.5+.5; if(all(greaterThan(sc,vec3(.01)))&&all(lessThan(sc,vec3(.99)))){float s=0.; for(int i=0;i<4;i++)s+=step(texture(tSh,sc.xy+vec2(float(i&1)-.5,float(i>>1)-.5)*.004).r+.002,sc.z); col*=1.-.11*s*vis;}

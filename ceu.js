@@ -1,12 +1,15 @@
 // Luz, ceu e neblina comuns a todos os materiais. O ceu e uma textura HDR (raiz cubica, escala 12).
 const LUZ = (LEVE ? '\n#define LEVE\n' : '') + `
   uniform sampler2D tSky; 
-  const vec3 SUN=vec3(${SUN.map(v => v.toFixed(5)).join(',')}); const vec3 ESUN=vec3(13.3,7.9,3.35); const float PI=3.14159265;
+  uniform vec3 uSun,uES,uA0,uA1,uA2,uA3,uBr,uCor,uAb; uniform vec2 uRo;
+#define SUN uSun
+#define ESUN uES
+  const float PI=3.14159265;
   float ss0(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
-  vec3 sky(vec3 d,float lod){float e=asin(clamp(d.y,0.,1.)); e*=mix(.667,1.,ss0(e/.9)); vec2 uv=vec2(fract(atan(d.z,d.x)/6.2831853+.11389),clamp(sqrt(e/1.5707963),.012,.985)); 
+  vec3 sky(vec3 d,float lod){float e=asin(clamp(d.y,0.,1.)); e*=mix(.667,1.,ss0(e/.9)); vec2 uv=vec2(fract(atan(d.z,d.x)/6.2831853+uRo.x),clamp(sqrt(e/1.5707963),.012,.985)); 
     float l=min(lod,8.); float e0=.5/4096.*exp2(l); uv.x=clamp(uv.x,e0,1.-e0); vec3 c=textureLod(tSky,uv,l).rgb; c=c*c*c*12.; float l0=dot(c,vec3(.3,.5,.2)); return max(vec3(0.),mix(vec3(l0),c,1.06))*vec3(1.05,1.03,1.16);}
   vec3 amb(vec3 n){ // irradiancia do ceu + rebote do mar
-    vec3 up=vec3(.62,.60,.66),fr=vec3(2.1,1.30,.66),bk=vec3(.70,.66,.62),dn=vec3(.10,.17,.17);
+    vec3 up=uA0,fr=uA1,bk=uA2,dn=uA3;
     float f=dot(n,normalize(vec3(SUN.x,.15,SUN.z)))*.5+.5; vec3 h=mix(bk,fr,f*f); return mix(mix(h,dn,clamp(-n.y,0.,1.)),up,clamp(n.y,0.,1.)*.75);}
   vec3 haze(vec3 c,vec3 P,vec3 cam,float k){vec3 v=P-cam; float L=length(v); v/=L;
 #ifdef LEVE

@@ -1,5 +1,5 @@
 // Spray em particulas e a "camera": HDR, desfoque de movimento, brilho, raios de sol, gotas na lente, curva de filme.
-const CORSP = `vec3 corSp(vec3 vP,vec3 cam){vec3 V=normalize(cam-vP);float mu=dot(-V,SUN),g=.72,ph=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5)*.075+.16;ph=min(ph,.42);vec3 c=vec3(.84,1.0,1.28)*(ESUN*sunVis(vP)*ph*1.15+amb(vec3(0.,1.,0.))*.40+amb(vec3(-V.x,0.,-V.z))*.16);c=haze(c,vP,cam,1.);return c;}`;
+const CORSP = `vec3 corSp(vec3 vP,vec3 cam){vec3 V=normalize(cam-vP);float mu=dot(-V,SUN),g=.72,ph=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5)*.075+.16;ph=min(ph,.42);vec3 c=uBr*1.04*(ESUN*sunVis(vP)*ph*1.15+amb(vec3(0.,1.,0.))*.40+amb(vec3(-V.x,0.,-V.z))*.16);c=haze(c,vP,cam,1.);return c;}`;
 function criaSpray(U) {
   const N = 1500, q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
   const A = new Float32Array(N * 4), B = new Float32Array(N * 4), C = new Float32Array(N * 4), V = new Float32Array(N * 3), life = new Float32Array(N * 2); const aa = [A, B, C].map((x, i) => { const b = new THREE.InstancedBufferAttribute(x, 4).setUsage(THREE.DynamicDrawUsage); q.setAttribute('i' + 'abc'[i], b); return b; }); let p = 0;
