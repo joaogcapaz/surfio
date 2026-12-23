@@ -3,6 +3,10 @@ function criaAgua(U) {
   const vs = LUZ + Onda.GLSL + `
   in vec3 position; in vec2 st; uniform mat4 projectionMatrix,viewMatrix; uniform vec3 cameraPosition; uniform sampler2D tFoam;
   out vec3 vP,vN; out vec4 vI; out vec4 vJ;
+#ifdef LEVE
+  out float vV;
+#endif
+
   float swell(vec2 p){return .16*sin(p.y*.23+p.x*.045+uTime*.9)+.10*sin(p.y*.51-p.x*.12+uTime*1.35)+.055*sin(p.x*.83+p.y*.62-uTime*1.9)+.035*sin(p.x*1.7-p.y*1.3+uTime*2.6);}
   vec3 W(float X,float seg,float t,out float arc,out float foam){
     float d=uDir*(X-uCurl); Sh s=shape(d); float y,z; foam=0.;
@@ -27,18 +31,29 @@ function criaAgua(U) {
     float X=uX+position.x*uDir,a0,f0,a1,f1; float e=st.y>.985?-.012:.012, ex=.12+abs(position.x)*.004;
     vec3 p=W(X,st.x,st.y,a0,f0),px=W(X+ex,st.x,st.y,a1,f1),pt=W(X,st.x,st.y+e,a1,f1);
     vec3 n=cross((pt-p)*sign(e),px-p)*(st.x<.5?-1.:1.); vN=normalize(n+vec3(0.,1e-7,0.)); vP=p; float d=uDir*(X-uCurl); Sh s=shape(d);
-    vI=vec4(f0,st.x+st.y*.9995,a0,d); vJ=vec4(s.k,s.b,s.H,s.R); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+    vI=vec4(f0,st.x+st.y*.9995,a0,d); vJ=vec4(s.k,s.b,s.H,s.R);
+#ifdef LEVE
+    vV=sunVis(p);
+#endif
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`;
   const fs = LUZ + Onda.GLSL + `
-  in vec3 vP,vN; in vec4 vI,vJ; out vec4 o; uniform vec3 cameraPosition; uniform sampler2D tWater,tFoam; uniform float uCut; uniform mat4 uSM; uniform sampler2D tSh;
+  in vec3 vP,vN; in vec4 vI,vJ; out vec4 o;
+#ifdef LEVE
+  in float vV;
+#define sunVis(p) vV
+#endif
+  uniform vec3 cameraPosition; uniform sampler2D tWater,tFoam; uniform float uCut; uniform mat4 uSM; uniform sampler2D tSh;
   vec2 wn(vec2 uv,float l){return textureLod(tWater,uv,l).rg*2.-1.;}
   vec2 wg(vec2 uv){return texture(tWater,uv).rg*2.-1.;}
   vec2 wr(vec2 uv){vec3 q=texture(tWater,uv).rgb;return (q.rg*2.-1.)*clamp((.5-q.b)*11.,-1.,1.)*1.5;} // dobra a altura no meio: crista fina e viva em vez de calombo
   void main(){
     vec3 V=cameraPosition-vP; float L=length(V); V/=L; float seg=floor(vI.y),t=fract(vI.y),d=vI.w,arc=vI.z,k=vJ.x,b=vJ.y,H=vJ.z;
     float face=seg==1.?1.:0.,fw=face*ss(.03,.3,t); vec3 Ng=normalize(vN); if(dot(Ng,V)<0.)Ng=normalize(Ng-1.02*dot(Ng,V)*V);
+#ifndef SEMCORTE
     if(uCut>0.&&seg>.5&&vP.z<uZw-.12*vJ.w&&L<uCut-1.4*texture(tFoam,vec2(vP.x*.21,vI.z*.09)).b)discard; // so a cortina do labio abre passagem; parede e teto ficam
     if(L<1.1&&h21(gl_FragCoord.xy)>ss(.35,1.1,L)&&vP.y>.6)discard;
+#endif
     // coordenada material: a agua fica parada no mundo e sobe pela parede quando a onda passa
     float kf=k*face; vec2 m=vec2(vP.x,uZw+arc*mix(.66,.42,kf)); const float st=1.;
     vec2 g=wg(vec2(m.x,m.y*st)*.115+uTime*vec2(.012,.02))*mix(.85,.60,fw)+wr(vec2(m.x*.55,m.y)*.21-uTime*vec2(.014,.022))*vec2(.55,1.)*mix(.9,1.15,fw)+wg(m.yx*vec2(st,1.)*.031+uTime*vec2(.006,-.008))*mix(.9,.40,fw);
@@ -70,23 +85,27 @@ function criaAgua(U) {
     float db=d+4.5*ss(6.,11.,uT); c+=face*(1.-ss(-1.,4.5,db))*uG*mix(1.,ss(.10,.75,vI.x),br);                                     // bola de espuma
     if(seg<.5){float q=uZw-vP.z; c+=uG*(1.-ss(-2.,3.+uT*.5*(1.-.6*ss(6.,11.,uT)),db))*(1.-ss(1.5+3.*lo2,4.5+5.*lo2,q*mix(1.,2.6,ss(-2.,-8.,d))))*1.1; c+=uG*(1.-ss(-6.,9.,d))*(1.-ss(4.,15.,q))*.42;
       c+=.30*ss(.50,.72,lo)*(1.-ss(50.,190.,L)*.6);
-      float z=vP.z,rl=z*.9+5.*vn(vec2(vP.x*.035,uTime*.05))-3.; float bnd=0.; for(int i=0;i<3;i++){float ph=fract(uTime*.045+float(i)*.333+.13*vn(vec2(vP.x*.012,float(i)))),zz=mix(46.,1.,ph); bnd=max(bnd,ss(5.5,0.,abs(rl-zz)*(rl>zz?.55:1.6))*ss(0.,.25,ph));} c+=bnd*.95+ss(12.,0.,rl)*.35;
+      if(vP.z<62.){float z=vP.z,rl=z*.9+5.*vn(vec2(vP.x*.035,uTime*.05))-3.; float bnd=0.; for(int i=0;i<3;i++){float ph=fract(uTime*.045+float(i)*.333+.13*vn(vec2(vP.x*.012,float(i)))),zz=mix(46.,1.,ph); bnd=max(bnd,ss(5.5,0.,abs(rl-zz)*(rl>zz?.55:1.6))*ss(0.,.25,ph));} c+=bnd*.95+ss(12.,0.,rl)*.35;}
       c*=mix(1.,ss(.1,3.2+2.*lo2,uZw-vP.z),k*b*ss(-5.,-2.,d)); } // dentro do tubo a parede nao tem espuma no pe: sem esta passagem ficava um corte reto no chao
     if(seg>2.5){float w=vP.z-uZw; c+=uG*(1.-ss(-9.,2.,d))*(1.-ss(8.,60.,w))*.62; c+=.20*ss(.52,.75,lo)*(1.-ss(60.,220.,L));}
     c=clamp(c,0.,1.5);
     float f3=texture(tFoam,vec2(m.x*.9,m.y)*1.15+.7).g; float tex=f1.r*.60+f2.r*.40+f1.g*.24+(f3-.40)*.34*ss(30.,6.,L); float cov=ss(1.02-c,1.30-c*.86,tex+.30*c); cov=max(cov,ss(.72,1.05,c)*ss(.12,.52,f2.g+.35*(c-.7)));
-    vec3 Nf=normalize(Ng+(Tx*(f2.g-.5)+Tz*(f1.g-.5))*.9+(Tx*(f1.b-.5)-Tz*(f2.b-.5))*1.3*max(br,.25)); float dl=max(0.,dot(Nf,SUN)*.72+.28); float back=pow(max(dot(-V,SUN),0.),4.)*.55;
+    if(cov>.004){vec3 Nf=normalize(Ng+(Tx*(f2.g-.5)+Tz*(f1.g-.5))*.9+(Tx*(f1.b-.5)-Tz*(f2.b-.5))*1.3*max(br,.25)); float dl=max(0.,dot(Nf,SUN)*.72+.28); float back=pow(max(dot(-V,SUN),0.),4.)*.55;
     float ao=mix(.40,1.08,ss(.15,.75,f2.g*.6+f1.b*.4))*mix(1.,.45+.55*ss(.05,.8,vP.y/H),br); vec3 fc=vec3(.80,.97,1.24)/PI*(ESUN*vis*(dl+back)+amb(Nf)*2.6)*ao; fc=mix(fc,fc*vec3(.70,.92,.93),(1.-ss(.3,.9,cov))*.6);
-    float thin=clamp(cov,0.,1.)*mix(.72,.97,ss(.5,1.1,c)); col=mix(col,fc,thin);
+    float thin=clamp(cov,0.,1.)*mix(.72,.97,ss(.5,1.1,c)); col=mix(col,fc,thin);}
     // sombra do surfista
     vec4 q=uSM*vec4(vP,1.); vec3 sc=q.xyz*.5+.5; if(all(greaterThan(sc,vec3(.01)))&&all(lessThan(sc,vec3(.99)))){float s=0.; for(int i=0;i<4;i++)s+=step(texture(tSh,sc.xy+vec2(float(i&1)-.5,float(i>>1)-.5)*.004).r+.002,sc.z); col*=1.-.11*s*vis;}
     col=haze(col,vP,cameraPosition,1.15); o=vec4(col,L);
   }`;
-  const xs = [-9000, -2500, -800, -300, -130, -70, -45, -32, -26]; const NX = 330; for (let i = 0; i <= NX; i++) { const u = i / NX; xs.push(-22 + 62 * u + 60 * u * u * u + 11000 * Math.pow(u, 9)); }
-  const cs = []; for (const [s, n] of [[0, 46], [1, 64], [2, 9], [3, 70]]) for (let j = 0; j <= n; j++) cs.push([s, s === 0 ? 1 - j / n : j / n]);
+  const xs = [-9000, -2500, -800, -300, -130, -70, -45, -32, -26]; const NX = LEVE ? 230 : 330; for (let i = 0; i <= NX; i++) { const u = i / NX; xs.push(-22 + 62 * u + 60 * u * u * u + 11000 * Math.pow(u, 9)); }
+  const cs = []; for (const [s, n] of LEVE ? [[0, 34], [1, 52], [2, 8], [3, 46]] : [[0, 46], [1, 64], [2, 9], [3, 70]]) for (let j = 0; j <= n; j++) cs.push([s, s === 0 ? 1 - j / n : j / n]);
   const W = cs.length, pos = new Float32Array(xs.length * W * 3), st = new Float32Array(xs.length * W * 2), idx = new Uint32Array((xs.length - 1) * (W - 1) * 6); let a = 0, b = 0, c = 0;
   for (const x of xs) for (const q of cs) { pos[a] = x; a += 3; st[b++] = q[0]; st[b++] = q[1]; }
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < W - 1; j++) { const v = i * W + j; idx.set([v, v + 1, v + W, v + 1, v + W + 1, v + W], c); c += 6; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('st', new THREE.BufferAttribute(st, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
-  const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'precision highp float;precision highp int;' + vs, fragmentShader: 'precision highp float;precision highp int;' + fs, uniforms: U, side: THREE.DoubleSide })); m.frustumCulled = false; return m;
+  const mat = d => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'precision highp float;precision highp int;' + vs, fragmentShader: d + 'precision highp float;precision highp int;' + fs, uniforms: U, side: THREE.DoubleSide });
+  const cheio = mat(''), limpo = LEVE ? mat('#define SEMCORTE\n') : cheio, m = new THREE.Mesh(g, cheio); m.frustumCulled = false;
+  // Fora do tubo e longe da parede nada e recortado: sem recorte o celular descarta de graca o que esta escondido.
+  m.corte = (cam, w, tubo) => { let c = tubo; if (!c && w && LEVE) { const d = w.dir * (cam.x - w.xc); for (let i = -1; i < 2 && !c; i++) { const s = Onda.shape(d + i, w); for (let t = 0; t <= 1.01 && !c; t += .05) { const [y, z] = Onda.face(d + i, t, w, s); c = Math.hypot(y - cam.y, z + w.zw - cam.z) < 1.8; } if (d < 0 && cam.y < w.H + 2 && Math.abs(cam.z - w.zw) < s.R + 4) c = true; } } m.material = c ? cheio : limpo; };
+  m.aquece = f => { for (const x of [cheio, limpo]) { m.material = x; f(); } }; return m;
 }

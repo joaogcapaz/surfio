@@ -1,6 +1,8 @@
 // A onda. Eixos do mundo: +x = leste, ao longo da praia (Pedra da Gavea a frente e a esquerda), +z = mar aberto, y = altura.
 // Tudo aqui e no referencial da onda: d = distancia ate o ponto que quebra, no sentido da onda; t = 0 na base, 1 na crista.
 // As formulas existem duas vezes, em JS (fisica) e em GLSL (imagem), e precisam continuar iguais.
+// Celular: mesma imagem com contas mais baratas (luz por vertice, ruido em textura, menos passes). ?leve e ?cheio forcam.
+const LEVE = /[?&]leve/.test(location.search) || !/[?&]cheio/.test(location.search) && matchMedia('(pointer:coarse)').matches;
 const SUN = (() => { const e = 12 * Math.PI / 180, a = -28 * Math.PI / 180; return [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)]; })();
 const Onda = (() => {
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
