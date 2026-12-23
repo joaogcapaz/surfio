@@ -24,5 +24,12 @@ const SECOES = {
   pipeline(boa, rnd) { const s = [['parede', rnd(1.6, 2.4)], ['tubo', rnd(8, 11)]]; let t = s[0][1] + s[1][1]; while (t < 28 + boa * 8) { const k = s[s.length - 1][0] === 'tubo' ? (Math.random() < .7 ? 'parede' : 'rapida') : 'tubo', L = k === 'tubo' ? rnd(6, 9) : k === 'parede' ? rnd(3, 5) : rnd(2, 3); s.push([k, L]); t += L; } return s; },
   teahupoo(boa, rnd) { return [['parede', rnd(1.4, 2)], ['tubo', rnd(10, 14)], [Math.random() < .7 ? 'parede' : 'rapida', rnd(2.5, 4)], ['tubo', rnd(6, 9)], ['parede', rnd(3, 5)]]; }
 };
+// na bateria de 3 minutos a onda e mais curta, para caberem 4 ou 5; onde o pico tem tubo, sempre ha um inteiro
+const SECOES_BAT = {
+  barra(boa, rnd) { return [['parede', rnd(3, 4.5)], ['tubo', rnd(12, 13) + boa * 2], [Math.random() < .5 ? 'rapida' : 'parede', rnd(3, 4)], ['parede', rnd(3, 4) + boa * 7]]; },
+  saladita(boa, rnd) { return [['parede', rnd(9, 11)], [Math.random() < .6 ? 'rapida' : 'gorda', rnd(3, 4)], ['parede', rnd(8, 9) + boa * 9], ['gorda', rnd(2, 3)]]; },
+  pipeline(boa, rnd) { return [['parede', rnd(1.6, 2.4)], ['tubo', rnd(8, 10) + boa * 2], ['parede', rnd(3, 4)], ['tubo', rnd(5, 6) + boa * 3], ['parede', rnd(1.5, 2) + boa * 3]]; },
+  teahupoo(boa, rnd) { return [['parede', rnd(1.4, 2)], ['tubo', rnd(9, 11) + boa * 2], [Math.random() < .7 ? 'parede' : 'rapida', rnd(2.5, 3.5)], ['tubo', rnd(5, 6) + boa * 3], ['parede', rnd(2, 3) + boa * 3]]; }
+};
 let PICO = PICOS.barra;
 for (const k in PICOS) PICOS[k].id = k;
