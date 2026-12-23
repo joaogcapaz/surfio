@@ -1,0 +1,4 @@
+three.js 0.150.1: licenca MIT, (c) three.js authors.
+Fonte Archivo: SIL Open Font License 1.1.
+Corpo: MakeHuman (CC0).
+Imagens: contem dados Copernicus Sentinel modificados (2023). Predios: Overture Maps, (c) OpenStreetMap contributors. Relevo: Terrain Tiles.
